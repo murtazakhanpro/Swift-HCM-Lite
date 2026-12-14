@@ -49,7 +49,23 @@ docker compose up --build
 Frontend: http://localhost:3000  
 Backend: http://localhost:8000
 
+<<<<<<< HEAD
 ## Vercel Deployment
+=======
+### Option C: Unified Vercel Deployment
+
+The repository can be deployed as one Vercel project. The root `vercel.json` builds the Vite app from `frontend/`, serves it as static output, and rewrites `/api/*` requests to the FastAPI serverless entry point at `api/index.py`.
+
+In the Vercel project settings, set `DATABASE_URL` (or a Vercel PostgreSQL `POSTGRES_URL` / `POSTGRES_PRISMA_URL`) to a managed PostgreSQL database. Set `JWT_SECRET` and any optional AI or face-verification secrets. Local relative SQLite paths fall back to `/tmp` on Vercel; serverless SQLite data is ephemeral, so PostgreSQL is recommended for persistent production data.
+
+```powershell
+vercel --prod
+```
+
+---
+
+## Automated Backend Tests
+>>>>>>> origin/main
 
 Deploy the frontend and FastAPI backend as a single project:
 

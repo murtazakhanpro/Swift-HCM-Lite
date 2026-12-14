@@ -4,6 +4,7 @@ import io
 import importlib.util
 import json
 import math
+import os
 from functools import lru_cache
 from pathlib import Path
 
@@ -12,6 +13,12 @@ from fastapi import HTTPException
 from PIL import Image, UnidentifiedImageError
 
 from app.core.config import settings
+
+
+if os.getenv("VERCEL"):
+    os.environ.setdefault("HF_HOME", "/tmp/huggingface")
+    os.environ.setdefault("HUGGINGFACE_HUB_CACHE", "/tmp/huggingface/hub")
+    os.environ.setdefault("XDG_CACHE_HOME", "/tmp/.cache")
 
 
 FACE_MODEL_FILES = ("scrfd_10g_bnkps.onnx", "glintr100.onnx")
