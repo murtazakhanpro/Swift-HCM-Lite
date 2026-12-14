@@ -28,7 +28,7 @@ The admin dashboard brings workforce, attendance, and payroll summaries together
 
 * **Murtaza Ali **
   <br />
-  <img src="SnapShots/murtaza_witishGrey_Backgroud.jpg" alt="Murtaza Ali Khan" width="140" />
+  <img src="SnapShots\murtaza_portrait.jpg" alt="Murtaza Ali Khan" width="140" />
   <br />
   **About:** Building Swift-HCM Lite with the Lyntica team.
   [Portfolio](https://www.murtazalikhan.com) • [GitHub](https://github.com/murtazakhanpro) • [LinkedIn](https://www.linkedin.com/in/murtazakhanpro) • [Hugging Face](https://huggingface.co/murtazakhanpro)
