@@ -1,3 +1,4 @@
+// Same-origin API base: Vite proxies /api locally and Vercel rewrites /api to FastAPI.
 const API_BASE = "/api/v1";
 
 // ── ATTENDANCE TYPES ─────────────────────────────────────────────────────────
