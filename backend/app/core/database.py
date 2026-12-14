@@ -1,14 +1,47 @@
+import os
+from pathlib import Path
 from typing import AsyncGenerator
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 from sqlalchemy.orm import declarative_base
 from sqlalchemy import event
 from app.core.config import settings
 
-db_url = settings.DATABASE_URL
-if db_url.startswith("postgres://"):
-    db_url = db_url.replace("postgres://", "postgresql+asyncpg://", 1)
-elif db_url.startswith("postgresql://") and "+asyncpg" not in db_url:
-    db_url = db_url.replace("postgresql://", "postgresql+asyncpg://", 1)
+
+def resolve_database_url() -> str:
+    db_url = (
+        os.getenv("POSTGRES_URL_NON_POOLING")
+        or os.getenv("POSTGRES_URL")
+        or os.getenv("POSTGRES_PRISMA_URL")
+        or os.getenv("DATABASE_URL")
+        or settings.DATABASE_URL
+    )
+
+    if db_url.startswith("postgres://"):
+        db_url = db_url.replace("postgres://", "postgresql+asyncpg://", 1)
+    elif db_url.startswith("postgresql://") and "+asyncpg" not in db_url:
+        db_url = db_url.replace("postgresql://", "postgresql+asyncpg://", 1)
+
+    if db_url.startswith("sqlite"):
+        separator = ":///"
+
+        if separator not in db_url:
+            return db_url
+
+        relative_path = db_url.split(separator, 1)[1]
+
+        if relative_path.startswith("/"):
+            sqlite_path = Path(relative_path)
+        elif os.getenv("VERCEL"):
+            sqlite_path = Path("/tmp") / relative_path.lstrip("./")
+        else:
+            return db_url
+
+        sqlite_path.parent.mkdir(parents=True, exist_ok=True)
+        db_url = f"sqlite+aiosqlite:///{sqlite_path.as_posix()}"
+    return db_url
+
+
+db_url = resolve_database_url()
 
 engine_kwargs = {"echo": False, "future": True}
 
