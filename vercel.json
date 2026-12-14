@@ -4,7 +4,12 @@
   "outputDirectory": "frontend/dist",
   "functions": {
     "api/index.py": {
+<<<<<<< HEAD
+      "includeFiles": "backend/**",
+      "excludeFiles": "{frontend/**,node_modules/**,.venv/**,SnapShots/**,public/**,**/tests/**,**/__pycache__/**}"
+=======
       "includeFiles": "backend/**"
+>>>>>>> origin/main
     }
   },
   "rewrites": [

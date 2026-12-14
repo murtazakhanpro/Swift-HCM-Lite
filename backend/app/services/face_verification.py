@@ -24,6 +24,14 @@ if os.getenv("VERCEL"):
 FACE_MODEL_FILES = ("scrfd_10g_bnkps.onnx", "glintr100.onnx")
 
 
+FACE_ML_DEPENDENCIES = {
+    "onnxruntime": "onnxruntime",
+    "cv2": "OpenCV",
+    "numpy": "NumPy",
+    "huggingface_hub": "Hugging Face Hub",
+}
+
+
 def _fernet() -> Fernet:
     if not settings.FACE_ENCRYPTION_KEY:
         raise HTTPException(status_code=503, detail="Face verification is not configured. Set FACE_ENCRYPTION_KEY.")
@@ -36,9 +44,10 @@ def _fernet() -> Fernet:
 def face_verification_enabled() -> bool:
     try:
         _fernet()
+        require_face_ml_dependencies()
     except HTTPException:
         return False
-    return all(importlib.util.find_spec(name) is not None for name in ("onnxruntime", "cv2", "numpy", "huggingface_hub"))
+    return True
 
 
 def decode_image(value: str) -> Image.Image:
@@ -60,6 +69,7 @@ def decode_image(value: str) -> Image.Image:
 @lru_cache(maxsize=1)
 def download_face_model() -> Path:
     """Download only AuraFace detection and recognition files into the HF cache."""
+    require_face_ml_dependencies()
     try:
         from huggingface_hub import snapshot_download
 
@@ -73,12 +83,15 @@ def download_face_model() -> Path:
         if missing:
             raise RuntimeError(f"Model repository is missing required files: {', '.join(missing)}")
         return model_dir
+    except HTTPException:
+        raise
     except Exception as exc:
         raise HTTPException(status_code=503, detail="AuraFace model could not be downloaded. Check Hugging Face access and network availability.") from exc
 
 
 @lru_cache(maxsize=1)
 def _load_models():
+    require_face_ml_dependencies()
     try:
         import onnxruntime as ort
 
@@ -171,6 +184,7 @@ def _recognize_face(image_bgr, landmarks, recognizer, cv2, np):
 
 
 def get_embedding(image_b64: str) -> list[float]:
+    require_face_ml_dependencies()
     image = decode_image(image_b64)
     try:
         import cv2
@@ -219,3 +233,14 @@ def compare_embeddings(left: list[float], right: list[float]) -> float:
     if left_norm == 0 or right_norm == 0:
         raise HTTPException(status_code=409, detail="Stored face template is invalid. Enroll your face again.")
     return sum(a * b for a, b in zip(left, right)) / (left_norm * right_norm)
+
+
+def require_face_ml_dependencies() -> None:
+    """Raise a clear 503 instead of leaking ImportError on lightweight deployments."""
+    missing = [label for module, label in FACE_ML_DEPENDENCIES.items() if importlib.util.find_spec(module) is None]
+    if missing:
+        raise HTTPException(
+            status_code=503,
+            detail="Face verification is unavailable on this deployment because optional ML dependencies are not installed. "
+                   "Use web check-in or deploy the local/Docker backend with face-verification dependencies.",
+        )
